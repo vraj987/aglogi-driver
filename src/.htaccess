@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /aglogi/customerapp/
+
+    # Prevent loop on index.html itself
+    RewriteRule ^index\.html$ - [L]
+
+    # Skip real files, dirs, symlinks
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-l
+
+    # Rewrite everything else to /index.html with full path
+    RewriteRule . /aglogi/customerapp/index.html [L]
+</IfModule>
