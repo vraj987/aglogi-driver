@@ -9,45 +9,53 @@ export const Route = createFileRoute("/Checkuserlogin/$mobile/$dealerid")({
 const API_URL = import.meta.env.VITE_API_URL;
 
 function CheckUserLogin() {
-    const { mobile, dealerId } = Route.useParams();
+    const { mobile, dealerId } = Route.useParams(); // "dealerId" actually holds driver_id
     const nav = useNavigate();
     const [status, setStatus] = useState<"loading" | "error">("loading");
     const [errorMsg, setErrorMsg] = useState("");
 
     useEffect(() => {
-        verifyDealer();
+        verifyDriver();
     }, [mobile, dealerId]);
 
-    const verifyDealer = async () => {
+    const verifyDriver = async () => {
         try {
             const response = await fetch(`${API_URL}logi_check_user.php`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    dealer_id: parseInt(dealerId),
-                    dealer_login_mobile: mobile,
+                    driver_id: parseInt(dealerId),
+                    driver_mobile_number: mobile,
                 }),
             });
 
             const data = await response.json();
 
-            if (data.status === 1 && data.data?.dealer) {
-                const dealer = data.data.dealer;
+            if (data.status === 1 && data.data?.driver) {
+                const driver = data.data.driver;
                 const company = data.data.company_settings;
 
-                // Save user to auth store (and localStorage for persistence)
+                // Split driver_name into first name & last name (fallback)
+                const nameParts = (driver.driver_name || "").split(" ");
+                const firstName = nameParts[0] || "";
+                const lastName = nameParts.slice(1).join(" ") || "";
+
+                // Save driver info to auth store (same storage key "aglogi_user")
                 saveUser({
-                    id: String(dealer.dealer_id),
-                    firstName: dealer.dealer_owner_name?.split(" ")[0] || dealer.dealer_firm_name || "",
-                    lastName: dealer.dealer_owner_name?.split(" ").slice(1).join(" ") || "",
-                    mobile: dealer.dealer_login_mobile,
-                    email: dealer.dealer_email || "",
-                    address: dealer.dealer_address || "",
-                    gstNumber: dealer.dealer_gst_number || "",
-                    companyName: dealer.dealer_firm_name || "",
-                    dealerId: String(dealer.dealer_id),
-                    companyId: String(dealer.company_id),
-                    // Store company settings for app-wide use
+                    id: String(driver.driver_id),
+                    firstName,
+                    lastName,
+                    mobile: driver.driver_mobile_number,
+                    email: "",                     // drivers have no email in this schema
+                    address: driver.driver_address || "",
+                    gstNumber: "",                  // not applicable for driver
+                    companyName: "",                // optional, driver may not have a firm name
+                    dealerId: undefined,             // not used in driver project
+                    driverId: String(driver.driver_id),
+                    companyId: String(driver.company_id),
+                    vehicleNumber: driver.driver_vehicle_number || "",
+                    vehicleType: driver.driver_vehicle_type || "",
+                    driverRating: driver.driver_rating || 0,
                     companySettings: company
                         ? {
                             storeName: company.company_store_name,
@@ -60,20 +68,18 @@ function CheckUserLogin() {
                         }
                         : null,
                 });
-                
 
-                // Redirect to home
+                // Redirect to driver home
                 nav({ to: "/" });
             } else {
-                // Dealer not found or inactive — clear any stale session and show error
                 clearUser();
                 setErrorMsg(
-                    data.message || "Your account could not be verified. Please contact support."
+                    data.message || "Driver account could not be verified. Please contact support."
                 );
                 setStatus("error");
             }
         } catch (err) {
-            console.error("Auto-login error:", err);
+            console.error("Driver auto-login error:", err);
             clearUser();
             setErrorMsg("Network error. Please check your connection and try again.");
             setStatus("error");
@@ -87,14 +93,13 @@ function CheckUserLogin() {
     return <LogoutPage message={errorMsg} />;
 }
 
-// ─── Splash loader shown while verifying ─────────────────────────────────────
-
+// ─── Splash loader (generic text, no dealer reference) ──────────────────────
 function SplashLoader() {
     return (
         <div style={styles.splashWrap}>
             <div style={styles.logoWrap}>
                 <div style={styles.logoIcon}>🚚</div>
-                <div style={styles.logoText}>Verifying your account…</div>
+                <div style={styles.logoText}>Verifying driver account…</div>
             </div>
             <div style={styles.spinnerWrap}>
                 <div style={styles.spinner} />
@@ -110,8 +115,7 @@ function SplashLoader() {
     );
 }
 
-// ─── Error / Logout page shown when dealer not found ─────────────────────────
-
+// ─── Error / logout page (generic) ──────────────────────────────────────────
 function LogoutPage({ message }: { message: string }) {
     return (
         <div style={styles.logoutWrap}>
@@ -134,8 +138,7 @@ function LogoutPage({ message }: { message: string }) {
     );
 }
 
-// ─── Inline styles ────────────────────────────────────────────────────────────
-
+// ─── Inline styles (unchanged) ───────────────────────────────────────────────
 const styles: Record<string, React.CSSProperties> = {
     splashWrap: {
         minHeight: "100dvh",

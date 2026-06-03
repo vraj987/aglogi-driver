@@ -8,11 +8,11 @@ export interface BookingState {
   to: LocationPoint | null;
   products: OrderProduct[];
   vehicleId: string | null;
-  paymentMethod: "Cash" | "Online";
+  paymentMethod: "Online" | "Online";
 }
 
 let state: BookingState = {
-  from: null, to: null, products: [], vehicleId: null, paymentMethod: "Cash",
+  from: null, to: null, products: [], vehicleId: null, paymentMethod: "Online",
 };
 const listeners = new Set<Listener>();
 
@@ -22,7 +22,7 @@ export function setBooking(patch: Partial<BookingState>) {
   listeners.forEach(l => l());
 }
 export function resetBooking() {
-  state = { from: null, to: null, products: [], vehicleId: null, paymentMethod: "Cash" };
+  state = { from: null, to: null, products: [], vehicleId: null, paymentMethod: "Online" };
   listeners.forEach(l => l());
 }
 

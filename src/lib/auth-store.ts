@@ -13,19 +13,24 @@ export interface CompanySettings {
   aboutUs: string;
 }
 
-// Extend your existing AppUser with new fields
+// Extended user – includes driver-specific fields (keeps backward compatibility)
 export interface ExtendedAppUser extends AppUser {
+  // Original dealer fields (unused in driver project but left for type safety)
   dealerId?: string;
+  // Driver-specific fields
+  driverId?: string;
   companyId?: string;
   address?: string;
+  vehicleNumber?: string;
+  vehicleType?: string;
+  driverRating?: number;
   companySettings?: CompanySettings | null;
 }
 
-// ─── Storage key ──────────────────────────────────────────────────────────────
-
+// ─── Storage key (unchanged) ──────────────────────────────────────────────────
 const KEY = "aglogi_user";
 
-// ─── Core helpers ─────────────────────────────────────────────────────────────
+// ─── Core helpers (unchanged logic, just works with ExtendedAppUser) ─────────
 
 export function getUser(): ExtendedAppUser | null {
   if (typeof window === "undefined") return null;
@@ -50,23 +55,20 @@ export function loginWithMobile(mobile: string) {
   return saveUser({ ...DEFAULT_USER, mobile });
 }
 
-/** Clear session entirely — used on logout or access denied. */
 export function clearUser() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(KEY);
   window.dispatchEvent(new Event("aglogi-auth"));
 }
 
-/** Alias kept for backward compatibility. */
 export const logout = clearUser;
 
-/** Returns true if a valid user session exists. */
 export function isLoggedIn(): boolean {
   const u = getUser();
-  return u !== null && Boolean(u.id ?? u.mobile);
+  return u !== null && Boolean(u.id ?? u.mobile ?? u.driverId);
 }
 
-// ─── React hooks ──────────────────────────────────────────────────────────────
+// ─── React hooks (unchanged) ──────────────────────────────────────────────────
 
 export function useUser(): ExtendedAppUser | null {
   const [u, setU] = useState<ExtendedAppUser | null>(null);
@@ -85,7 +87,6 @@ export function useUser(): ExtendedAppUser | null {
   return u;
 }
 
-/** Returns just the company settings stored during auto-login. */
 export function useCompanySettings(): CompanySettings | null {
   const u = useUser();
   return u?.companySettings ?? null;

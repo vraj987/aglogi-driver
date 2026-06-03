@@ -33,6 +33,10 @@ function Details() {
   const nav = useNavigate();
   const user = useUser();
   const dealerId = user?.dealerId;
+  const driverId = user?.driverId;
+  const isDriver = !!driverId;
+  const isDealer = !!dealerId;
+
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [tempRating, setTempRating] = useState<number>(0);
@@ -41,16 +45,17 @@ function Details() {
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!dealerId) return;
+    if (!isDealer && !isDriver) return;
     fetchOrder();
-  }, [id, dealerId]);
+  }, [id, dealerId, driverId]);
 
   const fetchOrder = async () => {
-    if (!dealerId) return;
+    if (!isDealer && !isDriver) return;
     try {
       const formData = new FormData();
       formData.append("company_id", COMPANY_ID);
-      formData.append("dealer_id", dealerId);
+      if (isDealer) formData.append("dealer_id", dealerId!);
+      if (isDriver) formData.append("driver_id", driverId!);
       formData.append("order_id", id);
 
       const response = await fetch(`${API_URL}logi_get_orders.php`, {
@@ -77,7 +82,7 @@ function Details() {
   };
 
   const submitRating = async () => {
-    if (!order || tempRating === 0 || submitting) return;
+    if (!order || tempRating === 0 || submitting || isDriver) return; // drivers cannot submit
     setSubmitting(true);
     try {
       const formData = new FormData();
@@ -107,8 +112,34 @@ function Details() {
     }
   };
 
-  // StarRating component (interactive, no immediate submit)
-  const StarRating = ({ value, onChange, readonly = false }: { value: number; onChange: (val: number) => void; readonly?: boolean }) => {
+  // Read‑only star display (no click handler)
+  const StaticStars = ({ rating }: { rating: number }) => {
+    const fullStars = Math.floor(rating);
+    const hasHalfStar = rating % 1 >= 0.5;
+    const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+
+    return (
+      <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
+        {[...Array(fullStars)].map((_, i) => (
+          <FiStar key={`full-${i}`} size={32} fill="#FFAA00" color="#FFAA00" />
+        ))}
+        {hasHalfStar && (
+          <div style={{ position: "relative", width: 32, height: 32 }}>
+            <FiStar size={32} fill="transparent" color="#cbd5e1" style={{ position: "absolute" }} />
+            <div style={{ position: "absolute", width: "50%", overflow: "hidden" }}>
+              <FiStar size={32} fill="#FFAA00" color="#FFAA00" />
+            </div>
+          </div>
+        )}
+        {[...Array(emptyStars)].map((_, i) => (
+          <FiStar key={`empty-${i}`} size={32} fill="transparent" color="#cbd5e1" />
+        ))}
+      </div>
+    );
+  };
+
+  // Interactive star rating (for dealers)
+  const InteractiveStars = ({ value, onChange, readonly = false }: { value: number; onChange: (val: number) => void; readonly?: boolean }) => {
     const handleStarClick = (index: number, isLeftHalf: boolean) => {
       if (readonly) return;
       let newRating = index + 1;
@@ -119,7 +150,7 @@ function Details() {
     };
 
     return (
-      <div style={{ display: "flex", gap: 4 }}>
+      <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
         {[0, 1, 2, 3, 4].map((i) => {
           const starValue = i + 1;
           let fillPercent = 0;
@@ -199,19 +230,11 @@ function Details() {
     return number.toUpperCase();
   };
 
-  if (!dealerId) {
+  if ((!isDealer && !isDriver) || loading) {
     return (
       <div style={{ padding: 40, textAlign: "center", minHeight: "100vh", background: "#f8f9fa" }}>
         <div style={{ width: 50, height: 50, border: "3px solid #e5e7eb", borderTopColor: "#2F50FF", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />
-        <p style={{ marginTop: 16, color: "#6b7280" }}>Loading your account...</p>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div style={{ padding: 40, textAlign: "center", minHeight: "100vh", background: "#f8f9fa" }}>
-        <div style={{ width: 50, height: 50, border: "3px solid #e5e7eb", borderTopColor: "#2F50FF", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />
+        <p style={{ marginTop: 16, color: "#6b7280" }}>Loading order details...</p>
       </div>
     );
   }
@@ -265,60 +288,7 @@ function Details() {
           </div>
         </div>
 
-        {/* Driver Details Card */}
-        {order.driver && order.status !== 9 && (
-          <div style={{ background: "#fff", borderRadius: 16, margin: "12px 16px", padding: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-              <div style={{
-                width: 56, height: 56, borderRadius: "50%",
-                background: "linear-gradient(135deg, #2F50FF, #667eea)",
-                display: "grid", placeItems: "center",
-                fontWeight: 800, fontSize: 20, color: "#fff"
-              }}>
-                {order.driver.name?.split(" ").map(s => s[0]).join("") || "D"}
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>{order.driver.name}</div>
-                <div style={{ fontSize: 12, color: "#F59E0B", display: "flex", alignItems: "center", gap: 4 }}>
-                  <FiStar size={12} fill="#F59E0B" color="#F59E0B" /> {order.driver.rating || "4.5"} • {order.driver.vehicle_number ? formatVehicleNumber(order.driver.vehicle_number) : "Vehicle not assigned"}
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <a href={`tel:${order.driver.mobile}`} style={{
-                  width: 40, height: 40, borderRadius: "50%", background: "#2F50FF",
-                  color: "#fff", display: "grid", placeItems: "center", textDecoration: "none"
-                }}>
-                  <FiPhone size={18} />
-                </a>
-                <a href={`https://wa.me/${order.driver.mobile}`} target="_blank" rel="noopener noreferrer" style={{
-                  width: 40, height: 40, borderRadius: "50%", background: "#25D366",
-                  color: "#fff", display: "grid", placeItems: "center", textDecoration: "none"
-                }}>
-                  <FiMessageCircle size={18} />
-                </a>
-              </div>
-            </div>
-
-            {/* Vehicle Details */}
-            <div style={{
-              background: "#f8f9fa",
-              borderRadius: 12,
-              padding: 12,
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              fontSize: 13
-            }}>
-              <FiTruck size={20} color="#2F50FF" />
-              <div>
-                <div style={{ fontWeight: 600 }}>{order.vehicle.type_name}</div>
-                <div style={{ color: "#6b7280", fontFamily: "monospace", letterSpacing: 1 }}>
-                  {order.driver.vehicle_number ? formatVehicleNumber(order.driver.vehicle_number) : "Number not available"}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+       
 
         {/* Location Section */}
         <div style={{ background: "#fff", borderRadius: 16, margin: "12px 16px", padding: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
@@ -379,7 +349,7 @@ function Details() {
         {/* Fare Details */}
         <div style={{ background: "#fff", borderRadius: 16, margin: "12px 16px", padding: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
           <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14, color: "#6b7280" }}>💰 Fare Breakdown</div>
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontSize: 13 }}>
+          {/* <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontSize: 13 }}>
             <span style={{ color: "#6b7280" }}>Distance</span>
             <span>{order.fare.distance} km</span>
           </div>
@@ -394,7 +364,7 @@ function Details() {
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontSize: 13 }}>
             <span style={{ color: "#6b7280" }}>GST</span>
             <span>₹{parseFloat(order.fare.gst_amount).toFixed(2)}</span>
-          </div>
+          </div> */}
           <div style={{ borderTop: "1px solid #e5e7eb", marginTop: 8, paddingTop: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 700 }}>
               <span>Total Amount</span>
@@ -404,7 +374,7 @@ function Details() {
         </div>
 
         {/* Payment Details */}
-        <div style={{ background: "#fff", borderRadius: 16, margin: "12px 16px", padding: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
+        {/* <div style={{ background: "#fff", borderRadius: 16, margin: "12px 16px", padding: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
           <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14, color: "#6b7280", display: "flex", alignItems: "center", gap: 8 }}>
             <FiCreditCard size={16} /> Payment Information
           </div>
@@ -426,7 +396,7 @@ function Details() {
             <span style={{ color: "#6b7280" }}>Amount Paid</span>
             <span style={{ fontWeight: 600 }}>₹{parseFloat(order.fare.total_amount).toFixed(2)}</span>
           </div>
-        </div>
+        </div> */}
 
         {/* Order Timeline */}
         {allTimeline.length > 0 && (
@@ -467,35 +437,57 @@ function Details() {
           </div>
         )}
 
-        {/* Rating Section with stars + submit button (only for delivered orders) */}
+        {/* Rating Section – conditional based on user type */}
         {order.status === 8 && (
           <div style={{ background: "#fff", borderRadius: 16, margin: "12px 16px", padding: 20, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
-            <div style={{ fontWeight: 600, marginBottom: 12, textAlign: "center" }}>Rate your delivery experience</div>
-            <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
-              <StarRating value={tempRating} onChange={setTempRating} readonly={submitting} />
-            </div>
-            <div style={{ display: "flex", justifyContent: "center", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <button
-                onClick={submitRating}
-                disabled={tempRating === 0 || submitting}
-                style={{
-                  padding: "8px 24px",
-                  borderRadius: 30,
-                  background: tempRating === 0 || submitting ? "#ccc" : "#2F50FF",
-                  color: "#fff",
-                  border: "none",
-                  cursor: tempRating === 0 || submitting ? "not-allowed" : "pointer",
-                  fontSize: 14,
-                  fontWeight: 600,
-                }}
-              >
-                {submitting ? "Submitting..." : "Submit Review"}
-              </button>
-            </div>
-            {showThankYou && (
-              <div style={{ marginTop: 16, fontSize: 14, color: "#16A34A", textAlign: "center" }}>
-                ⭐ Thank you for your review! ⭐
-              </div>
+            {isDealer ? (
+              // Dealer can rate (interactive)
+              <>
+                <div style={{ fontWeight: 600, marginBottom: 12, textAlign: "center" }}>Rate your delivery experience</div>
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
+                  <InteractiveStars value={tempRating} onChange={setTempRating} readonly={submitting} />
+                </div>
+                <div style={{ display: "flex", justifyContent: "center", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                  <button
+                    onClick={submitRating}
+                    disabled={tempRating === 0 || submitting}
+                    style={{
+                      padding: "8px 24px",
+                      borderRadius: 30,
+                      background: tempRating === 0 || submitting ? "#ccc" : "#2F50FF",
+                      color: "#fff",
+                      border: "none",
+                      cursor: tempRating === 0 || submitting ? "not-allowed" : "pointer",
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {submitting ? "Submitting..." : "Submit Review"}
+                  </button>
+                </div>
+                {showThankYou && (
+                  <div style={{ marginTop: 16, fontSize: 14, color: "#16A34A", textAlign: "center" }}>
+                    ⭐ Thank you for your review! ⭐
+                  </div>
+                )}
+              </>
+            ) : (
+              // Driver can only see the rating (if any)
+              <>
+                <div style={{ fontWeight: 600, marginBottom: 12, textAlign: "center" }}>Customer Rating</div>
+                {tempRating > 0 ? (
+                  <>
+                    <StaticStars rating={tempRating} />
+                    <div style={{ textAlign: "center", marginTop: 12, fontSize: 13, color: "#64748b" }}>
+                      Rated {tempRating.toFixed(1)} out of 5
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ textAlign: "center", color: "#94a3b8", fontSize: 14 }}>
+                    No rating available
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

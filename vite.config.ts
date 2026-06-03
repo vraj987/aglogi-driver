@@ -18,8 +18,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { "@": path.resolve(__dirname, "./src") },
     },
-    base: "/",
-    // base: "/aglogi/customerapp/",
+    // base: "/",
+    base: "/aglogi/driver_1/",
     build: {
       outDir: "dist",
     },

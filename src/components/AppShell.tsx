@@ -1,5 +1,14 @@
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { FiMapPin, FiHome, FiList, FiUser, FiPlus, FiArrowLeft, FiLogOut } from "react-icons/fi";
+import {
+  FiHome,
+  FiList,
+  FiUser,
+  FiPlus,
+  FiArrowLeft,
+  FiLogOut,
+  FiCreditCard,
+  FiPackage,
+} from "react-icons/fi";
 import { useUser } from "@/lib/auth-store";
 import { MOCK_NOTIFICATIONS } from "@/data/mockData";
 import { createContext, useContext, useState, ReactNode } from "react";
@@ -28,21 +37,23 @@ function TitleProvider({ children }: { children: ReactNode }) {
 }
 // ----------------------------------------------
 
-const TAB_PATHS = ["/", "/orders", "/account", "/logout"];
-const HIDE_FOOTER_PATHS = ["/booking/step1", "/booking/step2"];
+const TAB_PATHS = ["/", "/orders", "/booking/step1", "/account", "/logout"];
+const HIDE_FOOTER_PATHS = ["/booking/step2"];
+// Paths that should show only the title (no back button, no logo)
+const TITLE_ONLY_PATHS = ["/transactions", "/orders", "/booking/step1"];
 
 function getStaticPageTitle(path: string): string {
   if (path === "/") return "Home";
-  if (path === "/orders") return "Orders";
+  if (path === "/orders") return "My Deliveries";
   if (path.startsWith("/orders/") && path.endsWith("/track")) return "Track Order";
   if (path.startsWith("/orders/")) return "Order Details";
   if (path === "/notifications") return "Notifications";
-  if (path === "/transactions") return "Transactions";
+  if (path === "/transactions") return "My Transactions List";
   if (path === "/account") return "Account";
   if (path === "/account/profile") return "Profile Details";
   if (path === "/account/addresses") return "Saved Addresses";
   if (path === "/account/refer") return "Refer & Earn";
-  if (path === "/booking/step1") return "Pickup & Drop";
+  if (path === "/booking/step1") return "Add Withdrawal Request";
   if (path === "/booking/step2") return "Choose Vehicle";
   if (path === "/account/privacy") return "Privacy Policy";
   if (path === "/account/terms") return "Terms & Conditions";
@@ -54,7 +65,24 @@ function isTabPath(path: string): boolean {
 }
 
 function shouldHideFooter(path: string): boolean {
-  return HIDE_FOOTER_PATHS.includes(path);
+  // Hide footer for booking step2 OR any order detail/track page (but not the main /orders list)
+  if (HIDE_FOOTER_PATHS.includes(path)) return true;
+  if (path.startsWith("/orders/") && path !== "/orders") return true;
+  return false;
+}
+
+function isTitleOnlyPath(path: string): boolean {
+  return TITLE_ONLY_PATHS.includes(path);
+}
+
+// Determine where the back button should go (instead of history.back)
+function getBackTarget(path: string): string | null {
+  // For order detail or track pages, go to orders list
+  if (path.startsWith("/orders/") && path !== "/orders") {
+    return "/orders";
+  }
+  // For other pages, use normal history back
+  return null;
 }
 
 // Inner component that uses the title context
@@ -66,8 +94,25 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const path = loc.pathname;
   const isTab = isTabPath(path);
   const hideFooter = shouldHideFooter(path);
+  const isTitleOnly = isTitleOnlyPath(path);
   const staticTitle = getStaticPageTitle(path);
   const displayTitle = dynamicTitle || staticTitle;
+
+  const showBackButton = !isTitleOnly && !isTab;
+  const showLogo = !isTitleOnly && isTab;
+
+  const handleBack = () => {
+    const target = getBackTarget(path);
+    if (target) {
+      nav({ to: target });
+    } else {
+      try {
+        router.history.back();
+      } catch {
+        nav({ to: "/" });
+      }
+    }
+  };
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-app)" }}>
@@ -81,29 +126,33 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           background: "#fff",
           display: "flex",
           alignItems: "center",
-          justifyContent: isTab ? "center" : "space-between",
+          justifyContent: isTab && !isTitleOnly ? "center" : "space-between",
           padding: "0 16px",
           boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
           zIndex: 50,
         }}
       >
-        {isTab ? (
+        {/* Left side: logo, back button, or empty spacer */}
+        {showLogo && (
           <Link
             to="/"
             style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
           >
             <img style={{ height: "38px" }} src="https://aghomedecor.in/fmcg_upload/logo/aglogi.png" />
           </Link>
-        ) : (
+        )}
+        {showBackButton && (
           <button
-            onClick={() => { try { router.history.back(); } catch { nav({ to: "/" }); } }}
+            onClick={handleBack}
             style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--surface-2)", border: "none", display: "grid", placeItems: "center", cursor: "pointer" }}
           >
             <FiArrowLeft size={20} />
           </button>
         )}
+        {isTitleOnly && <div style={{ width: 40 }} />} {/* keep symmetry */}
 
-        {!isTab && displayTitle && (
+        {/* Centered title (only when appropriate) */}
+        {displayTitle && (isTitleOnly || !isTab) && (
           <div
             style={{
               position: "absolute",
@@ -142,8 +191,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             padding: "0 8px",
           }}
         >
-          <TabBtn icon={<FiHome size={22} />} label="Live" active={path === "/"} onClick={() => nav({ to: "/" })} />
-          <TabBtn icon={<FiList size={22} />} label="Orders" active={path.startsWith("/orders")} onClick={() => nav({ to: "/orders" })} />
+          <TabBtn icon={<FiHome size={22} />} label="Home" active={path === "/"} onClick={() => nav({ to: "/" })} />
+          <TabBtn icon={<FiPackage size={22} />} label="Orders" active={path.startsWith("/orders")} onClick={() => nav({ to: "/orders" })} />
           <button
             onClick={() => nav({ to: "/booking/step1" })}
             style={{
@@ -162,8 +211,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           >
             <FiPlus size={28} />
           </button>
-          <TabBtn icon={<FiUser size={22} />} label="Account" active={path.startsWith("/account")} onClick={() => nav({ to: "/account" })} />
-          <TabBtn icon={<FiLogOut size={22} />} label="Home" active={path.startsWith("/logout")} onClick={() => nav({ to: "/logout" })} />
+          <TabBtn icon={<FiCreditCard size={22} />} label="Transaction" active={path.startsWith("/transactions")} onClick={() => nav({ to: "/transactions" })} />
+          <TabBtn icon={<FiUser size={22} />} label="Profile" active={path.startsWith("account")} onClick={() => nav({ to: "/account" })} />
         </nav>
       )}
     </div>

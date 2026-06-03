@@ -188,7 +188,7 @@ export interface Order {
     total: number;
   };
 
-  paymentMethod: "Cash" | "Online" | "UPI";
+  paymentMethod: "Online" | "Online" | "UPI";
 
   paymentStatus: "Paid" | "Pending";
 
@@ -292,7 +292,7 @@ function mk(
       total,
     },
 
-    paymentMethod: i % 2 === 0 ? "Cash" : "Online",
+    paymentMethod: i % 2 === 0 ? "Online" : "Online",
 
     paymentStatus: status === 6 ? "Paid" : "Pending",
 
@@ -375,7 +375,7 @@ export const MOCK_ADDRESSES: SavedAddress[] = [
 
     personName: "John Doe",
 
-    personPhone: "9876543210",
+    personPhone: "8320099260",
 
     houseApt: "Flat 101",
 
@@ -586,7 +586,7 @@ export interface Transaction {
   orderId: string;
   date: string;
   amount: number;
-  method: "Cash" | "Online" | "UPI";
+  method: "Online" | "Online" | "UPI";
   status: "Paid" | "Pending" | "Refunded";
   note: string;
 }

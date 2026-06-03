@@ -1,6 +1,6 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /aglogi/customerapp/
+    RewriteBase /aglogi/driver_1/
 
     # Prevent loop on index.html itself
     RewriteRule ^index\.html$ - [L]
@@ -11,5 +11,5 @@
     RewriteCond %{REQUEST_FILENAME} !-l
 
     # Rewrite everything else to /index.html with full path
-    RewriteRule . /aglogi/customerapp/index.html [L]
+    RewriteRule . /aglogi/driver_1/index.html [L]
 </IfModule>

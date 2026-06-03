@@ -1,11 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FiHome, FiList, FiUser, FiPlus, FiArrowLeft } from "react-icons/fi";
 import { useState } from "react";
 import {
   FiChevronRight,
-  FiHeart,
-  FiMapPin,
-  FiGift,
+  FiPlus,
+  FiHome,
   FiHelpCircle,
   FiFileText,
   FiLogOut,
@@ -14,7 +12,9 @@ import {
   FiInstagram,
   FiTwitter,
   FiLinkedin,
-  FiGlobe
+  FiShield,
+  FiTruck,
+  FiCreditCard,
 } from "react-icons/fi";
 import { useUser } from "@/lib/auth-store";
 import { resetBooking } from "@/lib/booking-store";
@@ -48,10 +48,10 @@ function Account() {
       });
 
       // Redirect to login/blank page
-      window.location.href = "/";
+      window.location.href = "/logout";
     } catch (error) {
       console.error("Logout error:", error);
-      window.location.href = "/";
+      window.location.href = "/logout";
     }
   };
 
@@ -195,62 +195,67 @@ function Account() {
         </Section> */}
 
         <Section>
-
           <Item
             icon={<FiHome />}
-            label="Live"
+            label="Home"
             onClick={() => window.location.href = "/"}
           />
+
           <Item
-            icon={<FiList />}
-            label="Orders"
+            icon={<FiTruck />}
+            label="My Orders"
             onClick={() => window.location.href = "/orders"}
           />
+
           <Item
-            icon={<FiUser />}
-            label="Account"
-            onClick={() => window.location.href = "/account"}
+            icon={<FiPlus  />}
+            label="Add Withdrawal Request"
+            onClick={() => window.location.href = "/booking/step1"}
           />
+          
+          <Item
+            icon={<FiCreditCard />}
+            label="Transactions"
+            onClick={() => window.location.href = "/transactions"}
+          />
+
 
         </Section>
 
         <Section>
-          <Item icon={<FiHelpCircle />} label="Help & Support" onClick={go("/account/support")} />
+          <Item
+            icon={<FiHelpCircle />}
+            label="Help & Support"
+            onClick={go("/account/support")}
+          />
 
           <Item
             icon={<FiFileText />}
             label="Terms & Conditions"
             onClick={() => window.location.href = "/account/terms"}
           />
+
           <Item
-            icon={<FiFileText />}
+            icon={<FiShield />}
             label="Privacy Policy"
             onClick={() => window.location.href = "/account/privacy"}
           />
         </Section>
 
-        {/* <Section>
+        <Section>
           <Item
             icon={<FiLogOut />}
             label="Logout"
             onClick={() => setShowLogoutConfirm(true)}
           />
-          <Item
+
+          {/* <Item
             icon={<FiTrash2 />}
             label="Delete Account"
             onClick={() => setShowDeleteConfirm(true)}
             style={{ color: "#DC2626" }}
-          />
-        </Section> */}
-
-        <Section>
-          <Item
-            icon={<FiLogOut />}
-            label="Home"
-            onClick={() => window.location.href = "/logout"}
-          />
+          /> */}
         </Section>
-
 
 
         {/* Footer Section */}
